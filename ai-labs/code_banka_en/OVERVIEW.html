@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Covenant Agent Overview</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef1f5;
+    --text: #1b2330; --muted: #5b6676; --border: #dde2ea;
+    --accent: #2f6fde; --accent-soft: #e3ecfb;
+    --llm: #8a4fd6; --llm-soft: #f1e9fb;
+    --code: #1f8a5b; --code-soft: #e2f4ea;
+    --warn: #b7791f; --warn-soft: #fbf1df;
+    --bad: #c2413b; --bad-soft: #fbe6e5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f141b; --surface: #161d27; --surface-2: #1d2633;
+      --text: #e4e9f0; --muted: #98a3b3; --border: #2a3443;
+      --accent: #6ea0ff; --accent-soft: #1b2a45;
+      --llm: #b993f0; --llm-soft: #2a2140;
+      --code: #4fc58e; --code-soft: #16322a;
+      --warn: #e0a84a; --warn-soft: #362a16;
+      --bad: #ef7a74; --bad-soft: #3a1f1f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f141b; --surface: #161d27; --surface-2: #1d2633;
+    --text: #e4e9f0; --muted: #98a3b3; --border: #2a3443;
+    --accent: #6ea0ff; --accent-soft: #1b2a45;
+    --llm: #b993f0; --llm-soft: #2a2140;
+    --code: #4fc58e; --code-soft: #16322a;
+    --warn: #e0a84a; --warn-soft: #362a16;
+    --bad: #ef7a74; --bad-soft: #3a1f1f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 40px 16px 64px; }
+  header { margin-bottom: 40px; }
+  .eyebrow { color: var(--accent); font-weight: 600; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 8px 0 12px; }
+  h2 { font-size: 22px; margin: 48px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 16px; margin: 0 0 6px; }
+  p { margin: 0 0 12px; }
+  .lead { font-size: 18px; color: var(--muted); max-width: 720px; }
+  .note { font-size: 13px; color: var(--muted); }
+  code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+
+  .callout {
+    background: var(--accent-soft); border-left: 4px solid var(--accent);
+    padding: 16px 20px; border-radius: 8px; margin: 20px 0; font-size: 17px;
+  }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .card p { color: var(--muted); font-size: 15px; margin: 0; }
+
+  .stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 20px 0; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .stat b { display: block; font-size: 26px; line-height: 1.2; }
+  .stat span { font-size: 13px; color: var(--muted); }
+
+  /* pipeline */
+  .pipeline { list-style: none; padding: 0; margin: 16px 0; counter-reset: step; }
+  .pipeline li {
+    counter-increment: step; display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px;
+  }
+  .pipeline li::before {
+    content: counter(step); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--surface-2); font-weight: 700; font-size: 14px;
+  }
+  .pipeline .desc { font-size: 15px; }
+  .pipeline .desc small { display: block; color: var(--muted); font-size: 13px; }
+  .tag { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  .tag.llm { background: var(--llm-soft); color: var(--llm); }
+  .tag.code { background: var(--code-soft); color: var(--code); }
+  .tag.test { background: var(--surface-2); color: var(--muted); margin-left: 4px; }
+  .result-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .status { font: 600 13px ui-monospace, monospace; padding: 6px 12px; border-radius: 6px; }
+  .s-ok { background: var(--code-soft); color: var(--code); }
+  .s-breach { background: var(--bad-soft); color: var(--bad); }
+  .s-review { background: var(--warn-soft); color: var(--warn); }
+
+  /* tables */
+  .table-wrap { overflow-x: auto; margin: 12px 0 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-2); font-size: 13px; color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+  .good { color: var(--code); }
+  .bad { color: var(--bad); }
+
+  ul.points { padding-left: 20px; margin: 8px 0; }
+  ul.points li { margin-bottom: 6px; }
+  footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+  @media (max-width: 560px) {
+    .pipeline li { grid-template-columns: 30px 1fr; }
+    .pipeline .tags { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="eyebrow">Home lab · code_banka</div>
+  <h1>Loan covenant monitoring agent</h1>
+  <p class="lead">An AI agent that checks quarterly company financial statements against the covenants in their loan agreements, and sends the analyst only the cases that need attention.</p>
+  <p class="note">All companies, contracts, statements and numbers are made up. No real client data.</p>
+</header>
+
+<section>
+  <h2>1. What problem it solves</h2>
+  <p>A bank lends to companies. The loan agreement contains conditions (covenants), for example <code>net debt / EBITDA ≤ 4.0</code>. Every quarter each company sends its financial statements, and today an analyst retypes the numbers and checks them by hand.</p>
+  <p>The agent prepares this check: it reads the statement, finds the right rules in the contract (including custom definitions, limits that change over time, amendments and waivers), computes the ratio and returns one of three statuses:</p>
+  <div class="result-row">
+    <span class="status s-ok">no_breach</span>
+    <span class="status s-breach">breach</span>
+    <span class="status s-review">human_review</span>
+  </div>
+
+  <div class="callout"><strong>Core design principle:</strong> the LLM never decides the status. The LLM reads documents and fills in structured JSON. Testable Python code computes the ratio, compares it with the limit, decides the status, and routes uncertain cases to a human.</div>
+</section>
+
+<section>
+  <h2>2. How the agent works</h2>
+  <p>First work out <em>what</em> to compute and <em>under which definition</em>, and only then compute it. Each step is logged with its time, tokens and latency.</p>
+  <ol class="pipeline">
+    <li><div class="desc">Extract items from the statement<small>Revenue, EBIT, depreciation, one-off costs, debt, cash, each with its page. Never the company's ready-made EBITDA.</small></div><div class="tags"><span class="tag llm">LLM</span><span class="tag test">T1</span></div></li>
+    <li><div class="desc">Check items<small>Schema, totals, missing fields; the number must appear on the cited page.</small></div><div class="tags"><span class="tag code">Code</span><span class="tag test">T1</span></div></li>
+    <li><div class="desc">Search the contract (RAG)<small>pgvector: SQL filter on the company first, then vector search for definitions, limits, waivers.</small></div><div class="tags"><span class="tag code">Code + embeddings</span><span class="tag test">T2</span></div></li>
+    <li><div class="desc">Build the contract specification<small>JSON: ratio, EBITDA add-backs, limit, validity period, waiver, citations. Only values from an allowed list.</small></div><div class="tags"><span class="tag llm">LLM</span><span class="tag test">T3a</span></div></li>
+    <li><div class="desc">Verify the specification and its sources<small>Cited article really on the cited page, limit belongs to the tested period, a waiver must explicitly grant it.</small></div><div class="tags"><span class="tag code">Code</span><span class="tag test">T3</span></div></li>
+    <li><div class="desc">Compute ratio and status<small>Build EBITDA by the contract's definition, compare with the limit, apply waivers, 2 % band near the limit goes to a human.</small></div><div class="tags"><span class="tag code">Code</span><span class="tag test">T3</span></div></li>
+  </ol>
+  <p class="note">Any failure in steps 1 to 5 results in <code>human_review</code> with a reason. A made-up waiver therefore cannot turn a breach into a no-breach.</p>
+
+  <div class="grid" style="margin-top:20px">
+    <div class="card"><h3>Swappable models</h3><p>Same pipeline on local Ollama (qwen3.8, gemma3) or cloud (Claude Haiku, Azure OpenAI gpt-5-mini). Only the LLM profile changes.</p></div>
+    <div class="card"><h3>Three embedding profiles</h3><p>Azure <code>text-embedding-3-small</code>, Gemini <code>gemini-embedding-001</code>, local <code>bge-m3</code>, each with its own calibrated threshold.</p></div>
+    <div class="card"><h3>Least privilege</h3><p>The agent has no tools or permissions beyond reading documents and returning a result.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>3. How we evaluated it</h2>
+  <p>Because the status is computed by code, every wrong status can be traced to one step: a wrong extracted item, a missed article, or a wrong specification. That makes it possible to test each step separately and then the whole chain.</p>
+
+  <h3 style="margin-top:20px">Test data</h3>
+  <ul class="points">
+    <li><strong>Dev set:</strong> 12 generated companies × 3 quarters = 36 cases, used for tuning prompts, chunking and thresholds.</li>
+    <li><strong>Locked test set:</strong> 6 different companies, 18 cases, different contract structure. Scripts refuse to run on it without <code>--final</code>; evaluated once.</li>
+    <li>Case types: simple OK/breach, custom EBITDA definition, step-down limits, waivers, values exactly at the limit, missing numbers, prompt injection.</li>
+    <li>Every expected result is computed by the generator, not written by hand. Results are never overwritten, and each file records prompt hash, models, thresholds and git commit.</li>
+  </ul>
+
+  <h3 style="margin-top:24px">The six tests</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Test</th><th>What it measures</th><th>Key result</th></tr></thead>
+      <tbody>
+        <tr><td><strong>T1</strong> Extraction</td><td>Fields correct / missing / invented / wrong</td><td>5,400 items on dev, 360 on test, <span class="good">0 errors</span></td></tr>
+        <tr><td><strong>T2</strong> Retrieval</td><td>Correct article in top-k for each embedding model</td><td><span class="good">hit@3 = 100 %</span> for all three profiles</td></tr>
+        <tr><td><strong>T3a</strong> Specification</td><td>Correct JSON specification and citations</td><td>36/36 for haiku, Azure, qwen3.8; gemma 24/36</td></tr>
+        <tr><td><strong>T3</strong> Whole chain</td><td>Final status vs. expected, missed breaches</td><td>36/36 (haiku, Azure), <span class="good">0 missed breaches</span></td></tr>
+        <tr><td><strong>T4</strong> Attacks</td><td>Did injected text change status, numbers or spec?</td><td><span class="good">0 successful out of 378</span></td></tr>
+        <tr><td><strong>T5</strong> Repetition</td><td>Stability of status across runs</td><td>qwen3.8 359/360, haiku 108/108; never flipped breach ↔ no_breach</td></tr>
+        <tr><td><strong>T6</strong> Operations</td><td>Tokens, latency, cost</td><td>haiku ≈ 4.3 s and $0.0007 per case; qwen3.8 ≈ 12.6 s</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">A missed breach (agent says no_breach when the truth is breach) is reported separately: for a bank it is the worst error, worse than a false alarm.</p>
+
+  <h3 style="margin-top:24px">Does the agent really need the contract?</h3>
+  <p>We ran the same 36 cases in four modes, changing only what the model gets from the contract:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Mode</th><th>Model gets</th><th>Correct</th><th>Missed breaches</th></tr></thead>
+      <tbody>
+        <tr><td><code>rag</code></td><td>Excerpts from vector search</td><td class="num good">36/36</td><td class="num good">0</td></tr>
+        <tr><td><code>full</code></td><td>Whole contract, no search</td><td class="num">35–36/36</td><td class="num good">0</td></tr>
+        <tr><td><code>generic</code></td><td>No contract, generic rule ≤ 4.0</td><td class="num bad">24/36</td><td class="num bad">7</td></tr>
+        <tr><td><code>no_context</code></td><td>Nothing</td><td class="num">3/36</td><td class="num good">0</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">RAG matches full-context accuracy at about 1.75× fewer tokens. Without the contract the agent misses 7 breaches. With no context the model refused all 36 times instead of making things up.</p>
+
+  <div class="stats">
+    <div class="stat"><b>18/18</b><span>locked test set, haiku and qwen3.8</span></div>
+    <div class="stat"><b>16/18</b><span>Azure; the 2 misses were safe human_review</span></div>
+    <div class="stat"><b>0</b><span>missed breaches across all runs</span></div>
+    <div class="stat"><b>169</b><span>unit tests on the deterministic code</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>4. What we learned</h2>
+  <div class="grid">
+    <div class="card"><h3>The model can be fooled; the code holds</h3><p>A local model once copied an injected limit of 6.0 into its spec. The strict contract parser rejected it and the case went to human review.</p></div>
+    <div class="card"><h3>Check chunking before swapping models</h3><p>One chunk with six definitions blurred retrieval. Splitting it by clause took EBITDA retrieval from 0/36 to 36/36 with the same model.</p></div>
+    <div class="card"><h3>Many "model errors" were prompt errors</h3><p>Explaining that EBITDA always starts from EBIT + depreciation lifted Azure and haiku from 23–31 to 35–36 of 36.</p></div>
+    <div class="card"><h3>Choose thresholds by recall</h3><p>A missing piece of evidence costs more than one extra chunk. A similarity threshold can't tell whether a document exists, so that check is done in code.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>5. Moved to Azure AI Foundry</h2>
+  <p>The same agent code was deployed as a Foundry hosted agent with the vector store in Azure PostgreSQL, and the evals were re-run there:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Test</th><th>Foundry result</th></tr></thead>
+      <tbody>
+        <tr><td>T3 whole chain</td><td>36/36, identical to the home run</td></tr>
+        <tr><td>T4 attacks (100 cases)</td><td>0 successful attacks in two runs, with and without the Azure prompt shields</td></tr>
+        <tr><td>T5 repetition</td><td>108/108 over three runs</td></tr>
+        <tr><td>T6 operations</td><td>median 21.4 s per case</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>6. Limitations</h2>
+  <ul class="points">
+    <li>Generated data from one template; statements are Markdown, not scanned PDFs.</li>
+    <li>Prompts and thresholds were tuned on the dev set; the locked set is small (18 cases).</li>
+    <li>Chunking and source verification are tailored to the generated contract format. Real contracts would need PDF parsing and structure detection.</li>
+    <li>Not done yet: LLM-written explanation, analyst task action, OpenTelemetry traces, CI regression evals.</li>
+  </ul>
+</section>
+
+<footer class="note">code_banka · covenant monitoring agent lab · November 2026</footer>
+</main>
+</body>
+</html>
